@@ -1,104 +1,99 @@
-#include <raylib.h>
-#include <raymath.h>
-#include <rlgl.h>
+#include "raylib.h"
+#include "rlgl.h"
+#include <math.h>
 
-int main() {
-    const int screenWidth = 1200;
-    const int screenHeight = 720;
-    InitWindow(screenWidth, screenHeight, "Tutorial 1: Transformaciones 3D - Rotacion");
+// ---------- Estrella----------
+void DrawStar3D(Color fillColor, Color wireColor)
+{
+    DrawSphere({ 0.0f, 0.0f, 0.0f }, 0.65f, fillColor);
+    DrawSphereWires({ 0.0f, 0.0f, 0.0f }, 0.65f, 10, 10, wireColor);
 
-    // Configuraci髇 de C醡ara 3D libre
-    Camera3D camera = { 0 };
-    camera.position = (Vector3){ 0.0f, 8.0f, 14.0f };
-    camera.target = (Vector3){ 0.0f, 1.0f, 0.0f };
-    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
-    camera.fovy = 45.0f;
-    camera.projection = CAMERA_PERSPECTIVE;
+    for (int i = 0; i < 5; i++)
+    {
+        float angleDeg = i * 72.0f;
 
-    // Creaci髇 de mallas y modelos para aplicar transformaciones matriciales
-    Mesh cubeMesh = GenMeshCube(2.0f, 2.0f, 2.0f);
-    Model cubeModel = LoadModelFromMesh(cubeMesh);
+        rlPushMatrix();
+            rlRotatef(angleDeg, 0.0f, 0.0f, 1.0f);
+            rlTranslatef(0.0f, 1.15f, 0.0f);
+            DrawCylinder({ 0.0f, -0.55f, 0.0f }, 0.05f, 0.48f, 1.1f, 10, fillColor);
+            DrawCylinderWires({ 0.0f, -0.55f, 0.0f }, 0.05f, 0.48f, 1.1f, 10, wireColor);
+        rlPopMatrix();
+    }
+}
 
-    Mesh cylMesh = GenMeshCylinder(0.8f, 2.5f, 16);
-    Model cylModel = LoadModelFromMesh(cylMesh);
+// ---------- Cilindro----------
+void DrawCylinder3D(Color fillColor, Color wireColor)
+{
+    // La base se dibuja en y = -0.8 y la altura es 1.6, as铆 queda centrado
+    DrawCylinder({ 0.0f, -0.8f, 0.0f }, 0.7f, 0.7f, 1.6f, 16, fillColor);
+    DrawCylinderWires({ 0.0f, -0.8f, 0.0f }, 0.7f, 0.7f, 1.6f, 16, wireColor);
+}
 
-    Mesh coneMesh = GenMeshCone(0.8f, 1.8f, 16);
-    Model coneModel = LoadModelFromMesh(coneMesh);
+// ---------- Cubo----------
+void DrawCube3D(Color fillColor, Color wireColor)
+{
+    DrawCube({ 0.0f, 0.0f, 0.0f }, 1.5f, 1.5f, 1.5f, fillColor);
+    DrawCubeWires({ 0.0f, 0.0f, 0.0f }, 1.5f, 1.5f, 1.5f, wireColor);
+}
 
-    float angle = 0.0f;
-    bool paused = false;
+// Texto bajo cada figura
+void Label(const char* text, int centerX)
+{
+    DrawText(text, centerX - MeasureText(text, 20) / 2, 500, 20, DARKGRAY);
+}
 
-    DisableCursor(); // Captura el rat髇 para mover la c醡ara libremente
+int main(void)
+{
+    InitWindow(800, 600, "Rotacion Oscilante 3D - Cilindro, Cubo y Estrella");
     SetTargetFPS(60);
 
-    while (!WindowShouldClose()) {
-        // Controles de simulaci髇 y c醡ara
-        if (IsKeyPressed(KEY_SPACE)) paused = !paused;
-        if (IsKeyPressed(KEY_R)) angle = 0.0f;
-        UpdateCamera(&camera, CAMERA_FREE);
+    Camera3D cam = { 0 };
+    cam.position = { 0.0f, 3.5f, 11.0f };
+    cam.target = { 0.0f, 0.0f, 0.0f };
+    cam.up = { 0.0f, 1.0f, 0.0f };
+    cam.fovy = 45.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
 
-        float dt = GetFrameTime();
-        if (!paused) {
-            angle += 60.0f * dt; // Velocidad angular: 60 grados por segundo
-            if (angle >= 360.0f) angle -= 360.0f;
-        }
-        float rad = angle * DEG2RAD;
-
-        // --- C罫CULOS DE ROTACI覰 (Ideal para el snippet de la infograf韆) ---
-        // 1. Rotaci髇 simple en eje Y (Cubo izquierdo)
-        cubeModel.transform = MatrixRotateY(rad);
-
-        // 2. Rotaci髇 compuesta en 3 ejes X, Y, Z (Cilindro central)
-        cylModel.transform = MatrixRotateXYZ((Vector3){ rad, rad * 0.5f, rad * 0.25f });
-
-        // 3. Rotaci髇 de orientaci髇 local del cono (Derecha)
-        coneModel.transform = MatrixRotateX(90.0f * DEG2RAD);
-        // ----------------------------------------------------------------------
+    while (!WindowShouldClose())
+    {
+        // Oscilaci贸n arm贸nica suave entre -45掳 y +45掳
+        float angulo = sinf(GetTime() * 2.0f) * 45.0f;
 
         BeginDrawing();
         ClearBackground(RAYWHITE);
+        BeginMode3D(cam);
 
-        BeginMode3D(camera);
-            DrawGrid(20, 1.0f);
+        // Cilindro: rotaci贸n oscilante sobre el eje X (izquierda)
+        rlPushMatrix();
+            rlTranslatef(-3.5f, 0.0f, 0.0f);
+            rlRotatef(angulo, 1.0f, 0.0f, 0.0f);
+            DrawCylinder3D(GREEN, DARKGREEN);
+        rlPopMatrix();
 
-            // 1. FIGURA IZQUIERDA: Cubo rotando en su propio origen (Eje Y)
-            Vector3 posCube = { -5.0f, 1.5f, 0.0f };
-            DrawModel(cubeModel, posCube, 1.0f, BLUE);
-            DrawModelWires(cubeModel, posCube, 1.0f, DARKBLUE);
-            DrawLine3D((Vector3){-5.0f, 0.0f, 0.0f}, (Vector3){-5.0f, 3.5f, 0.0f}, RED); // Eje de giro Y
+        // Cubo: rotaci贸n oscilante sobre el eje Y (centro)
+        rlPushMatrix();
+            rlTranslatef(0.0f, 0.0f, 0.0f);
+            rlRotatef(angulo, 0.0f, 1.0f, 0.0f);
+            DrawCube3D(GOLD, ORANGE);
+        rlPopMatrix();
 
-            // 2. FIGURA CENTRAL: Cilindro con rotaci髇 compuesta (Ejes X, Y, Z)
-            Vector3 posCyl = { 0.0f, 2.0f, 0.0f };
-            DrawModel(cylModel, posCyl, 1.0f, GREEN);
-            DrawModelWires(cylModel, posCyl, 1.0f, DARKGREEN);
-
-            // 3. FIGURA DERECHA: Cono rotando alrededor de un pivote externo (radio = 2.0)
-            Vector3 pivot = { 5.0f, 1.5f, 0.0f };
-            DrawSphere(pivot, 0.2f, RED); // Marca visual del pivote
-
-            rlPushMatrix();
-                rlTranslatef(pivot.x, pivot.y, pivot.z); // Paso 1: Ir al pivote
-                rlRotatef(angle, 0.0f, 1.0f, 0.0f);      // Paso 2: Rotar 醤gulo
-                rlTranslatef(2.0f, 0.0f, 0.0f);          // Paso 3: Desplazar al radio
-                DrawModel(coneModel, (Vector3){0, 0, 0}, 1.0f, ORANGE);
-                DrawModelWires(coneModel, (Vector3){0, 0, 0}, 1.0f, MAROON);
-            rlPopMatrix();
+        // Estrella: rotaci贸n oscilante sobre el eje Z (derecha)
+        rlPushMatrix();
+            rlTranslatef(3.5f, 0.0f, 0.0f);
+            rlRotatef(angulo, 0.0f, 0.0f, 1.0f);
+            DrawStar3D(PINK, MAROON);
+        rlPopMatrix();
 
         EndMode3D();
 
-        // Interfaz did醕tica en pantalla (HUD)
-        DrawRectangle(10, 10, 460, 135, Fade(LIGHTGRAY, 0.85f));
-        DrawText("TUTORIAL 1: ROTACION 3D", 20, 20, 20, DARKBLUE);
-        DrawText(TextFormat("Angulo actual: %.1f deg (%.2f rad)", angle, rad), 20, 50, 18, BLACK);
-        DrawText("Izq: Eje Y | Centro: Rotacion XYZ | Der: Pivote Externo", 20, 75, 15, DARKGRAY);
-        DrawText("[WASD + Mouse] Mover Camara | [ESPACIO] Pausar | [R] Reiniciar", 20, 105, 14, MAROON);
+        Label("Cilindro - Eje X", 145);
+        Label("Cubo - Eje Y", 400);
+        Label("Estrella - Eje Z", 655);
 
         EndDrawing();
     }
 
-    UnloadModel(cubeModel);
-    UnloadModel(cylModel);
-    UnloadModel(coneModel);
     CloseWindow();
     return 0;
 }
+
